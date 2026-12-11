@@ -1,0 +1,3 @@
+timestamp,experiment,acc_all,acc_easy,acc_medium,acc_hard,n_invalid,n_eval,mean_completion_chars,notes,trainable_params,train_seconds,peak_gib,gpu,seed,steps,rank,lr
+2026-12-09 16:32,base_zero_shot,0.4667,0.95,0.42,0.03,2,300,10.1,frozen Qwen2.5-0.5B-Instruct starter prompt,,,,,,,,
+2026-12-09 16:32,grpo_baseline,0.47,0.96,0.43,0.02,0,300,9.5,,540672,276,1.18,Tesla T4,42,150,8,2e-05

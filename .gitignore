@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+# course material and archives
+*.pdf
+*.zip
+# training byproducts that are not needed for inference
+training_args.bin
+checkpoint-*/
+smoke/
+# large tokenizer copies saved next to adapters (the base model's tokenizer is loaded instead)
+**/adapter/tokenizer.json
+**/adapter/vocab.json
+**/adapter/merges.txt
