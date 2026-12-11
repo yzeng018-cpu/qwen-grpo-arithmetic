@@ -1,7 +1,7 @@
 """Shared answer parser, prompt templates and GRPO rewards; no GPU dependencies.
 
 parse_answer, arithmetic_reward and prompt 'p0' are unchanged from the course starter code.
-Additions (prompt variants p1-p6, rewards r1-r3) are selectable from baseline.py via
+Additions (prompt variants p1-p8, rewards r1-r3) are selectable from baseline.py via
 --prompt and --reward.
 """
 import re
@@ -108,8 +108,16 @@ _FS_PLAIN = [  # same examples, multiplications not split (p6 ablation)
     ('27 * 13 - 45', '27 * 13 = 351\n351 - 45 = 306\nFINAL: 306'),
 ]
 
+# p7/p8: p6 examples, but only the two-digit x two-digit multiplication is split
+# (by the tens and ones of the second factor). p7 keeps p6's example (clean ablation);
+# p8 uses a harder example whose tens digit is not 1.
+_FS_P7 = _FS_PLAIN[:5] + [('27 * 13 - 45', '27 * 13 = 27 * 10 + 27 * 3 = 270 + 81 = 351\n351 - 45 = 306\nFINAL: 306')]
+_FS_P8 = _FS_PLAIN[:5] + [('68 * 47 - 39', '68 * 47 = 68 * 40 + 68 * 7 = 2720 + 476 = 3196\n3196 - 39 = 3157\nFINAL: 3157')]
+_SPLIT_2x2 = 'Split a two-digit by two-digit multiplication by the tens and ones of the second number. '
+
 def _few_shot(expression, shots, split):
-    msgs = [{'role':'system','content':_FS_SYS.format(split='Split multiplications into tens and ones. ' if split else '')}]
+    rule = split if isinstance(split, str) else ('Split multiplications into tens and ones. ' if split else '')
+    msgs = [{'role':'system','content':_FS_SYS.format(split=rule)}]
     for q, a in shots:
         msgs += [{'role':'user','content':f'Calculate {q}.'}, {'role':'assistant','content':a}]
     return msgs + [{'role':'user','content':f'Calculate {expression}.'}]
@@ -130,9 +138,13 @@ def messages(expression, prompt='p0'):
         return _few_shot(expression, _FS_SPLIT, split=True)
     if prompt == 'p6':  # same as p5 but multiplications not split (ablation)
         return _few_shot(expression, _FS_PLAIN, split=False)
+    if prompt == 'p7':  # p6 + split only the 2x2-digit multiplication (same example as p6)
+        return _few_shot(expression, _FS_P7, split=_SPLIT_2x2)
+    if prompt == 'p8':  # p7 with a harder 2x2-digit example
+        return _few_shot(expression, _FS_P8, split=_SPLIT_2x2)
     raise ValueError(f'unknown prompt {prompt!r}; choose from {PROMPTS}')
 
-PROMPTS = ('p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6')
+PROMPTS = ('p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8')
 
 if __name__=='__main__':
     assert parse_answer('Working: 5 + 2 = 7\nFINAL: 7') == 7
@@ -145,7 +157,7 @@ if __name__=='__main__':
     assert working_length_reward(['1 = 1\n' * 100 + 'FINAL: 7'], [7])[0] < 1.1
     assert abs(closeness_reward(['FINAL: 99'], [100])[0] - (0.1 + 0.3 * 0.99)) < 1e-9
     for p in PROMPTS: assert '12 + 3' in str(messages('12 + 3', p))
-    for shots in (_FS_SPLIT, _FS_PLAIN):  # few-shot answers must be right and parseable
+    for shots in (_FS_SPLIT, _FS_PLAIN, _FS_P7, _FS_P8):  # few-shot answers must be right and parseable
         for q, a in shots:
             assert parse_answer(a) == eval(q), q
             for line in a.splitlines()[:-1]:
