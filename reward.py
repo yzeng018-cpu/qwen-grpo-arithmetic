@@ -1,7 +1,7 @@
 """Shared answer parser, prompt templates and GRPO rewards; no GPU dependencies.
 
 parse_answer, arithmetic_reward and prompt 'p0' are unchanged from the course starter code.
-Additions (prompt variants p1-p4, rewards r1-r3) are selectable from baseline.py via
+Additions (prompt variants p1-p6, rewards r1-r3) are selectable from baseline.py via
 --prompt and --reward.
 """
 import re
@@ -86,6 +86,34 @@ _SYS = ('You are a careful arithmetic solver. Solve the expression step by step 
         'Split a multiplication of two numbers above 10 into tens and ones. '
         'The last line must be FINAL: followed by the integer answer.\n\n' + _EX_SPLIT)
 
+# Few-shot dialogue for p5/p6: one fixed example per question pattern in the data
+# (DD+DD, DD-DD, DD*D, DD+D*D, (DD-DD)*D, DD*DD-DD). None of these expressions occurs
+# in train.csv, validation.csv or test.csv.
+_FS_SYS = ('Solve the arithmetic expression. Write one calculation per line, no words. '
+           '{split}Last line: FINAL: <integer>')
+_FS_SPLIT = [
+    ('58 + 37', '58 + 37 = 95\nFINAL: 95'),
+    ('91 - 36', '91 - 36 = 55\nFINAL: 55'),
+    ('37 * 8', '37 * 8 = 30 * 8 + 7 * 8 = 240 + 56 = 296\nFINAL: 296'),
+    ('45 + 6 * 7', '6 * 7 = 42\n45 + 42 = 87\nFINAL: 87'),
+    ('(52 - 19) * 4', '52 - 19 = 33\n33 * 4 = 30 * 4 + 3 * 4 = 120 + 12 = 132\nFINAL: 132'),
+    ('27 * 13 - 45', '27 * 13 = 27 * 10 + 27 * 3 = 270 + 81 = 351\n351 - 45 = 306\nFINAL: 306'),
+]
+_FS_PLAIN = [  # same examples, multiplications not split (p6 ablation)
+    ('58 + 37', '58 + 37 = 95\nFINAL: 95'),
+    ('91 - 36', '91 - 36 = 55\nFINAL: 55'),
+    ('37 * 8', '37 * 8 = 296\nFINAL: 296'),
+    ('45 + 6 * 7', '6 * 7 = 42\n45 + 42 = 87\nFINAL: 87'),
+    ('(52 - 19) * 4', '52 - 19 = 33\n33 * 4 = 132\nFINAL: 132'),
+    ('27 * 13 - 45', '27 * 13 = 351\n351 - 45 = 306\nFINAL: 306'),
+]
+
+def _few_shot(expression, shots, split):
+    msgs = [{'role':'system','content':_FS_SYS.format(split='Split multiplications into tens and ones. ' if split else '')}]
+    for q, a in shots:
+        msgs += [{'role':'user','content':f'Calculate {q}.'}, {'role':'assistant','content':a}]
+    return msgs + [{'role':'user','content':f'Calculate {expression}.'}]
+
 def messages(expression, prompt='p0'):
     """Fixed prompt template. The template never depends on row id or difficulty."""
     if prompt == 'p0':  # starter prompt, unchanged
@@ -98,9 +126,13 @@ def messages(expression, prompt='p0'):
         return [{'role':'user','content':_P1.format(e=expression) + ' Split a multiplication of two numbers above 10 into tens and ones.\n\n' + _EX_SPLIT}]
     if prompt == 'p4':  # instructions + example in the system prompt, bare expression as user turn
         return [{'role':'system','content':_SYS}, {'role':'user','content':f'Calculate {expression}.'}]
+    if prompt == 'p5':  # short system rules + 6 few-shot turns, multiplications split
+        return _few_shot(expression, _FS_SPLIT, split=True)
+    if prompt == 'p6':  # same as p5 but multiplications not split (ablation)
+        return _few_shot(expression, _FS_PLAIN, split=False)
     raise ValueError(f'unknown prompt {prompt!r}; choose from {PROMPTS}')
 
-PROMPTS = ('p0', 'p1', 'p2', 'p3', 'p4')
+PROMPTS = ('p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6')
 
 if __name__=='__main__':
     assert parse_answer('Working: 5 + 2 = 7\nFINAL: 7') == 7
@@ -113,4 +145,10 @@ if __name__=='__main__':
     assert working_length_reward(['1 = 1\n' * 100 + 'FINAL: 7'], [7])[0] < 1.1
     assert abs(closeness_reward(['FINAL: 99'], [100])[0] - (0.1 + 0.3 * 0.99)) < 1e-9
     for p in PROMPTS: assert '12 + 3' in str(messages('12 + 3', p))
+    for shots in (_FS_SPLIT, _FS_PLAIN):  # few-shot answers must be right and parseable
+        for q, a in shots:
+            assert parse_answer(a) == eval(q), q
+            for line in a.splitlines()[:-1]:
+                for part in line.split(' = ')[:-1]:
+                    assert eval(part) == int(line.split(' = ')[-1]), line
     print('Parser and reward tests passed.')
