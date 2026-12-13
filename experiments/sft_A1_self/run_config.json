@@ -1,0 +1,15 @@
+{
+  "mode": "sft",
+  "targets": "q_proj,v_proj",
+  "rank": 8,
+  "alpha": null,
+  "init_adapter": null,
+  "prompt": "p7",
+  "seed": 42,
+  "samples": "samples_p7.jsonl",
+  "output": "/content/drive/MyDrive/dl_project2/runs/sft_A1_self",
+  "per_question": 2,
+  "epochs": 2,
+  "batch": 4,
+  "lr": 0.0001
+}

@@ -1,0 +1,8 @@
+{
+  "prompt": "p0",
+  "adapter": null,
+  "max_new_tokens": 64,
+  "repetition_penalty": null,
+  "data": "validation.csv",
+  "n": 300
+}

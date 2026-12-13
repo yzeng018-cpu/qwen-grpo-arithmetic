@@ -1,0 +1,8 @@
+{
+  "prompt": "p7",
+  "adapter": "/content/drive/MyDrive/dl_project2/runs/grpo_A5_p7_ddmul_lr5e-06/adapter",
+  "max_new_tokens": 128,
+  "repetition_penalty": null,
+  "data": "validation.csv",
+  "n": 300
+}

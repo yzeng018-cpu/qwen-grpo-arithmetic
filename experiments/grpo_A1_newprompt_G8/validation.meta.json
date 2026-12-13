@@ -1,0 +1,8 @@
+{
+  "prompt": "p6",
+  "adapter": "/content/drive/MyDrive/dl_project2/runs/grpo_A1_newprompt_G8/adapter",
+  "max_new_tokens": 128,
+  "repetition_penalty": null,
+  "data": "validation.csv",
+  "n": 300
+}
