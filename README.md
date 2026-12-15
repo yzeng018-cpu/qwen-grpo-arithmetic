@@ -1,6 +1,6 @@
 # Deep Learning Project 2 (Fall 2026): LoRA + GRPO for Arithmetic Reasoning
 
-**Team:** Yun Zeng, _TODO: teammate full name_ · **Kaggle team:** _TODO_ · **Final Kaggle score:** _TODO public_ / _TODO private_
+**Team:** Yun Zeng, Hao Ding · **Kaggle team:** Hao Yun · **Final Kaggle score:** 0.98888 / 0.98333
 
 We adapt the frozen **Qwen2.5-0.5B-Instruct** with a **LoRA** adapter (540,672 trainable parameters, under the
 1M cap) and train it with **Group Relative Policy Optimization (GRPO)** on integer arithmetic questions
